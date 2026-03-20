@@ -6,7 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
 const path_1 = __importDefault(require("path"));
 let win = null;
-const createWindow = () => {
+const createWindow = async () => {
     win = new electron_1.BrowserWindow({
         width: 1100,
         height: 700,
@@ -16,14 +16,17 @@ const createWindow = () => {
         },
     });
     if (process.env.VITE_DEV_SERVER_URL) {
-        win.loadURL(process.env.VITE_DEV_SERVER_URL);
+        await win.loadURL(process.env.VITE_DEV_SERVER_URL);
+        win.webContents.openDevTools();
     }
     else {
-        win.loadFile(path_1.default.join(__dirname, "../dist/index.html"));
+        const indexPath = path_1.default.join(electron_1.app.getAppPath(), "dist", "index.html");
+        await win.loadFile(indexPath);
     }
 };
 electron_1.app.whenReady().then(createWindow);
 electron_1.app.on("window-all-closed", () => {
-    if (process.platform !== "darwin")
+    if (process.platform !== "darwin") {
         electron_1.app.quit();
+    }
 });

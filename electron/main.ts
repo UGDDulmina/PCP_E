@@ -3,7 +3,7 @@ import path from "path";
 
 let win: BrowserWindow | null = null;
 
-const createWindow = () => {
+const createWindow = async (): Promise<void> => {
   win = new BrowserWindow({
     width: 1100,
     height: 700,
@@ -14,14 +14,18 @@ const createWindow = () => {
   });
 
   if (process.env.VITE_DEV_SERVER_URL) {
-    win.loadURL(process.env.VITE_DEV_SERVER_URL);
+    await win.loadURL(process.env.VITE_DEV_SERVER_URL);
+    win.webContents.openDevTools();
   } else {
-    win.loadFile(path.join(__dirname, "../dist/index.html"));
+    const indexPath = path.join(app.getAppPath(), "dist", "index.html");
+    await win.loadFile(indexPath);
   }
 };
 
 app.whenReady().then(createWindow);
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
 });
