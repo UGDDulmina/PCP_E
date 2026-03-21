@@ -32,7 +32,7 @@ const startLocalServer = async () => {
         return localUrl;
     const app = (0, express_1.default)();
     app.use((0, cors_1.default)());
-    app.use(express_1.default.json());
+    app.use(express_1.default.json({ limit: "50mb" }));
     app.get("/", (_req, res) => {
         res.send("PC Pairing offline server is running");
     });
@@ -42,6 +42,7 @@ const startLocalServer = async () => {
     const server = http_1.default.createServer(app);
     const io = new socket_io_1.Server(server, {
         cors: { origin: "*" },
+        maxHttpBufferSize: 50 * 1024 * 1024,
     });
     io.on("connection", (socket) => {
         socket.on("join", ({ roomId, deviceName }) => {
@@ -59,6 +60,15 @@ const startLocalServer = async () => {
                 from,
                 ts: Date.now(),
             });
+        });
+        socket.on("send_image_meta", (payload) => {
+            socket.to(payload.roomId).emit("image_meta_received", payload);
+        });
+        socket.on("send_image_chunk", (payload) => {
+            socket.to(payload.roomId).emit("image_chunk_received", payload);
+        });
+        socket.on("send_image_complete", (payload) => {
+            socket.to(payload.roomId).emit("image_complete_received", payload);
         });
         socket.on("disconnect", () => {
             const roomId = socket.data.roomId;

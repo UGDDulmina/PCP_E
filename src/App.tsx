@@ -620,17 +620,10 @@ const App: React.FC = () => {
       }}
     />
 
-    <button
+    <button className="pcp-send-btn"
       onClick={() => {
         const input = document.getElementById("imagePicker") as HTMLInputElement | null;
         input?.click();
-      }}
-      style={{
-        padding: "10px 14px",
-        borderRadius: 10,
-        border: "1px solid #444",
-        background: "#fff",
-        cursor: "pointer",
       }}
     >
       Image
