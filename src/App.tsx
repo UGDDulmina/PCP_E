@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { generateRoomCode } from "./utils/room";
 import { useTextShareSocket } from "./hooks/useTextShareSocket";
+import { useShareSocket } from "./hooks/useShareSocket";
+
 
 type Mode = "offline" | "online";
 
@@ -355,8 +357,7 @@ const App: React.FC = () => {
   const [text, setText] = useState<string>("");
   const msgListRef = useRef<HTMLDivElement>(null);
 
-  const { status, error, peers, messages, connect, disconnect, sendText } =
-    useTextShareSocket();
+  const { status, error, peers, items, connect, disconnect, sendText, sendImage } = useShareSocket();
 
   useGlobalStyle(GLOBAL_CSS);
 
@@ -385,7 +386,7 @@ const App: React.FC = () => {
     if (msgListRef.current) {
       msgListRef.current.scrollTop = msgListRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [items]);
 
   const qrPayload = useMemo(
     () => JSON.stringify({ url: serverUrl, roomId, device: "pc" }),
@@ -535,43 +536,111 @@ const App: React.FC = () => {
             </div>
           </div>
 
-          {/* Messages area — fills all remaining right-column height */}
-          <div className="pcp-msg-area">
+{/* Messages area — fills all remaining right-column height */}
+<div className="pcp-msg-area">
+  <div className="pcp-msg-header">
+    <div className="pcp-sec-label" style={{ marginBottom: 0 }}>Messages</div>
+    <span className="pcp-msg-count">
+      {items.length > 0
+        ? `${items.length} item${items.length !== 1 ? "s" : ""}`
+        : "no messages"}
+    </span>
+  </div>
 
-            <div className="pcp-msg-header">
-              <div className="pcp-sec-label" style={{ marginBottom: 0 }}>Messages</div>
-              <span className="pcp-msg-count">
-                {messages.length > 0
-                  ? `${messages.length} message${messages.length !== 1 ? "s" : ""}`
-                  : "no messages"}
-              </span>
-            </div>
-
-            <div className="pcp-msg-list" ref={msgListRef}>
-              {messages.length === 0 ? (
-                <div className="pcp-empty">No messages yet — connect and start typing.</div>
-              ) : (
-                messages.map((m) => (
-                  <div key={m.id} className={`pcp-msg-wrap ${m.from}`}>
-                    <div className="pcp-msg-meta">{m.from} · {formatTime(m.ts)}</div>
-                    <div className={`pcp-bubble ${m.from}`}>{m.text}</div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="pcp-input-bar">
-              <input
-                className="pcp-text-input"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Type a message…"
-                onKeyDown={(e) => { if (e.key === "Enter") handleSend(); }}
-              />
-              <button className="pcp-send-btn" onClick={handleSend}>Send ↑</button>
-            </div>
-
+  <div className="pcp-msg-list" ref={msgListRef}>
+    {items.length === 0 ? (
+      <div className="pcp-empty">No messages yet — connect and start typing.</div>
+    ) : (
+      items.map((item) => (
+        <div key={item.id} className={`pcp-msg-wrap ${item.from}`}>
+          <div className="pcp-msg-meta">
+            {item.from} · {formatTime(item.ts)}
           </div>
+
+          {item.kind === "text" ? (
+            <div className={`pcp-bubble ${item.from}`}>
+              {item.text}
+            </div>
+          ) : (
+            <div className={`pcp-bubble ${item.from}`} style={{ padding: 10 }}>
+              <div style={{ marginBottom: 8, fontSize: 12, opacity: 0.8 }}>
+                {item.fileName}
+              </div>
+
+              <img
+                src={item.imageUrl}
+                alt={item.fileName}
+                style={{
+                  maxWidth: "100%",
+                  maxHeight: 260,
+                  borderRadius: 10,
+                  display: "block",
+                  objectFit: "cover",
+                }}
+              />
+
+              <div style={{ marginTop: 8 }}>
+                <a
+                  href={item.imageUrl}
+                  download={item.fileName}
+                  style={{ fontSize: 12 }}
+                >
+                  Download image
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+      ))
+    )}
+  </div>
+
+  <div className="pcp-input-bar">
+    <input
+      className="pcp-text-input"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      placeholder="Type a message…"
+      onKeyDown={(e) => {
+        if (e.key === "Enter") handleSend();
+      }}
+    />
+
+    <input
+      id="imagePicker"
+      type="file"
+      accept="image/*"
+      style={{ display: "none" }}
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (file) {
+          void sendImage(roomId, file);
+        }
+        e.currentTarget.value = "";
+      }}
+    />
+
+    <button
+      onClick={() => {
+        const input = document.getElementById("imagePicker") as HTMLInputElement | null;
+        input?.click();
+      }}
+      style={{
+        padding: "10px 14px",
+        borderRadius: 10,
+        border: "1px solid #444",
+        background: "#fff",
+        cursor: "pointer",
+      }}
+    >
+      Image
+    </button>
+
+    <button className="pcp-send-btn" onClick={handleSend}>
+      Send ↑
+    </button>
+  </div>
+</div>
         </div>
       </div>
     </div>

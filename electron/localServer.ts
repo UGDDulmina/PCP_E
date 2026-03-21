@@ -32,7 +32,7 @@ export const startLocalServer = async (): Promise<string> => {
 
   const app = express();
   app.use(cors());
-  app.use(express.json());
+  app.use(express.json({ limit: "50mb" }));
 
   app.get("/", (_req, res) => {
     res.send("PC Pairing offline server is running");
@@ -45,6 +45,7 @@ export const startLocalServer = async (): Promise<string> => {
   const server = http.createServer(app);
   const io = new Server(server, {
     cors: { origin: "*" },
+    maxHttpBufferSize: 50 * 1024 * 1024,
   });
 
   io.on("connection", (socket) => {
@@ -69,6 +70,17 @@ export const startLocalServer = async (): Promise<string> => {
         });
       }
     );
+    socket.on("send_image_meta", (payload) => {
+      socket.to(payload.roomId).emit("image_meta_received", payload);
+    });
+
+    socket.on("send_image_chunk", (payload) => {
+      socket.to(payload.roomId).emit("image_chunk_received", payload);
+    });
+
+    socket.on("send_image_complete", (payload) => {
+      socket.to(payload.roomId).emit("image_complete_received", payload);
+    });
 
     socket.on("disconnect", () => {
       const roomId = socket.data.roomId as string | undefined;
