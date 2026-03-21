@@ -18,10 +18,13 @@
     "make": "electron-forge make"
   },
   "dependencies": {
+    "cors": "^2.8.6",
     "electron-squirrel-startup": "^1.0.1",
+    "express": "^5.2.1",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3"
   },
   "devDependencies": {
@@ -34,8 +37,10 @@
     "@electron-forge/plugin-fuses": "^7.11.1",
     "@electron/fuses": "^1.8.0",
     "@eslint/js": "^9.39.1",
+    "@types/cors": "^2.8.19",
     "@types/electron": "^1.6.12",
-    "@types/node": "^24.10.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.12.0",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
