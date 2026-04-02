@@ -357,7 +357,7 @@ const App: React.FC = () => {
   const [text, setText] = useState<string>("");
   const msgListRef = useRef<HTMLDivElement>(null);
 
-  const { status, error, peers, items, connect, disconnect, sendText, sendImage } = useShareSocket();
+  const { status, error, peers, items, connect, disconnect, sendText, sendFile } = useShareSocket();
 
   useGlobalStyle(GLOBAL_CSS);
 
@@ -561,14 +561,14 @@ const App: React.FC = () => {
             <div className={`pcp-bubble ${item.from}`}>
               {item.text}
             </div>
-          ) : (
+          ) : item.kind === "image" ? (
             <div className={`pcp-bubble ${item.from}`} style={{ padding: 10 }}>
               <div style={{ marginBottom: 8, fontSize: 12, opacity: 0.8 }}>
                 {item.fileName}
               </div>
 
               <img
-                src={item.imageUrl}
+                src={item.fileUrl}
                 alt={item.fileName}
                 style={{
                   maxWidth: "100%",
@@ -581,11 +581,71 @@ const App: React.FC = () => {
 
               <div style={{ marginTop: 8 }}>
                 <a
-                  href={item.imageUrl}
+                  href={item.fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
                   download={item.fileName}
                   style={{ fontSize: 12 }}
                 >
-                  Download image
+                  Open / Download image
+                </a>
+              </div>
+            </div>
+          ) : item.kind === "video" ? (
+            <div className={`pcp-bubble ${item.from}`} style={{ padding: 10 }}>
+              <div style={{ marginBottom: 8, fontSize: 12, opacity: 0.8 }}>
+                {item.fileName}
+              </div>
+
+              <video
+                src={item.fileUrl}
+                controls
+                style={{
+                  width: "100%",
+                  maxHeight: 320,
+                  borderRadius: 10,
+                  display: "block",
+                  background: "#000",
+                }}
+              />
+
+              <div style={{ marginTop: 8 }}>
+                <a
+                  href={item.fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={item.fileName}
+                  style={{ fontSize: 12 }}
+                >
+                  Open / Download video
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className={`pcp-bubble ${item.from}`} style={{ padding: 10 }}>
+              <div style={{ fontWeight: 600, marginBottom: 6 }}>
+                {item.fileName}
+              </div>
+
+              <div style={{ fontSize: 12, opacity: 0.75 }}>
+                {item.mimeType || "Unknown file type"}
+              </div>
+
+              <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
+                {typeof item.fileSize === "number"
+                  ? `${(item.fileSize / 1024 / 1024).toFixed(2)} MB`
+                  : ""}
+              </div>
+
+              <div style={{ marginTop: 8 }}>
+                <a
+                  href={item.fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={item.fileName}
+                  style={{ fontSize: 12 }}
+                >
+                  Download file
                 </a>
               </div>
             </div>
@@ -607,26 +667,27 @@ const App: React.FC = () => {
     />
 
     <input
-      id="imagePicker"
+      id="filePicker"
       type="file"
-      accept="image/*"
+      accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar"
       style={{ display: "none" }}
       onChange={(e) => {
         const file = e.target.files?.[0];
         if (file) {
-          void sendImage(roomId, file);
+          void sendFile(roomId, file);
         }
         e.currentTarget.value = "";
       }}
     />
 
-    <button className="pcp-send-btn"
+    <button
+      className="pcp-send-btn"
       onClick={() => {
-        const input = document.getElementById("imagePicker") as HTMLInputElement | null;
+        const input = document.getElementById("filePicker") as HTMLInputElement | null;
         input?.click();
       }}
     >
-      Image
+      File
     </button>
 
     <button className="pcp-send-btn" onClick={handleSend}>

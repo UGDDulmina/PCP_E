@@ -8,35 +8,15 @@ export type TextShareItem = {
   ts: number;
 };
 
-export type ImageShareItem = {
+export type FileShareItem = {
   id: string;
-  kind: "image";
+  kind: "image" | "video" | "file";
   from: "pc" | "phone";
-  imageUrl: string;
   fileName: string;
   mimeType: string;
+  fileSize: number;
+  fileUrl: string;
   ts: number;
 };
 
-export type ShareItem = TextShareItem | ImageShareItem;
-
-export type ImageMetaPayload = {
-  roomId: string;
-  transferId: string;
-  fileName: string;
-  mimeType: string;
-  totalChunks: number;
-  from: "pc" | "phone";
-};
-
-export type ImageChunkPayload = {
-  roomId: string;
-  transferId: string;
-  index: number;
-  chunk: string;
-};
-
-export type ImageCompletePayload = {
-  roomId: string;
-  transferId: string;
-};
+export type ShareItem = TextShareItem | FileShareItem;
