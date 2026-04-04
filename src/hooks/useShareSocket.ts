@@ -134,8 +134,7 @@ export const useShareSocket = () => {
        return;
      }
 
-    const uploaded = (await response.json()) as FileShareItem;
-    setItems((prev) => [...prev, uploaded]);
+    await response.json();
   }, []);
 
   return {

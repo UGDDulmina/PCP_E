@@ -5,7 +5,8 @@ import { startLocalServer, getLocalServerUrl, stopLocalServer } from "./localSer
 let win: BrowserWindow | null = null;
 
 const createWindow = async (): Promise<void> => {
-  await startLocalServer();
+  const writableDir = app.getPath("userData");
+  await startLocalServer(writableDir);
 
   win = new BrowserWindow({
     width: 1100,
@@ -30,7 +31,8 @@ app.whenReady().then(async () => {
     const existing = getLocalServerUrl();
     if (existing) return existing;
 
-    return startLocalServer();
+    const writableDir = app.getPath("userData");
+    return startLocalServer(writableDir);
   });
 
   await createWindow();
@@ -38,8 +40,5 @@ app.whenReady().then(async () => {
 
 app.on("window-all-closed", async () => {
   await stopLocalServer();
-
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
+  if (process.platform !== "darwin") app.quit();
 });

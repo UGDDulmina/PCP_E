@@ -4,7 +4,7 @@ import cors from "cors";
 import path from "path";
 import fs from "fs";
 import os from "os";
-import multer, { StorageEngine } from "multer";
+import multer from "multer";
 import { Server } from "socket.io";
 import { nanoid } from "nanoid";
 
@@ -73,7 +73,6 @@ let io: Server<
   SocketData
 > | null = null;
 
-let currentPort: number | null = null;
 let localServerUrl: string | null = null;
 
 function getLocalIpAddress(): string {
@@ -114,7 +113,10 @@ export function getLocalServerUrl(): string | null {
   return localServerUrl;
 }
 
-export async function startLocalServer(port: number = 0): Promise<string> {
+export async function startLocalServer(
+  writableBaseDir: string,
+  port: number = 0
+): Promise<string> {
   if (server && localServerUrl) {
     return localServerUrl;
   }
@@ -124,39 +126,28 @@ export async function startLocalServer(port: number = 0): Promise<string> {
   app.use(express.json({ limit: "10mb" }));
   app.set("trust proxy", 1);
 
-  const uploadDir = path.join(__dirname, "uploads");
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
+  const uploadDir = path.join(writableBaseDir, "uploads");
+  fs.mkdirSync(uploadDir, { recursive: true });
 
-  // const storage: StorageEngine = multer.diskStorage({
-  //   destination: (
-  //     _req: Request,
-  //     _file: Express.Multer.File,
-  //     cb: (error: Error | null, destination: string) => void
-  //   ) => {
-  //     cb(null, uploadDir);
-  //   },
-  //   filename: (
-  //     _req: Request,
-  //     file: Express.Multer.File,
-  //     cb: (error: Error | null, filename: string) => void
-  //   ) => {
-  //     const safeName = file.originalname.replace(/\s+/g, "_");
-  //     cb(
-  //       null,
-  //       `${Date.now()}-${Math.random().toString(16).slice(2)}-${safeName}`
-  //     );
-  //   },
-  // });
-       const storage = multer.diskStorage({
-       destination: (_req: any, _file: any, cb: any) => {
-               cb(null, uploadDir);
-                  },
-       filename: (_req: any, file: any, cb: any) => {
-               cb(null, Date.now() + "-" + file.originalname);
-                  },
-       });
+  console.log("OFFLINE UPLOAD DIR:", uploadDir);
+
+  const storage = multer.diskStorage({
+    destination: (
+      _req: Request,
+      _file: Express.Multer.File,
+      cb: (error: Error | null, destination: string) => void
+    ) => {
+      cb(null, uploadDir);
+    },
+    filename: (
+      _req: Request,
+      file: Express.Multer.File,
+      cb: (error: Error | null, filename: string) => void
+    ) => {
+      const safeName = file.originalname.replace(/\s+/g, "_");
+      cb(null, `${Date.now()}-${Math.random().toString(16).slice(2)}-${safeName}`);
+    },
+  });
 
   const upload = multer({
     storage,
@@ -181,6 +172,9 @@ export async function startLocalServer(port: number = 0): Promise<string> {
 
   app.post("/upload", upload.single("file"), (req: Request, res: Response) => {
     try {
+      console.log("UPLOAD BODY:", req.body);
+      console.log("UPLOAD FILE:", req.file);
+
       const file = req.file;
       const { roomId, from } = req.body as { roomId?: string; from?: string };
 
@@ -209,9 +203,13 @@ export async function startLocalServer(port: number = 0): Promise<string> {
 
       io?.to(roomId).emit("file_received", payload);
       return res.json(payload);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Upload error:", error);
-      return res.status(500).json({ error: "Upload failed" });
+      return res.status(500).json({
+        error: "Upload failed",
+        message: error?.message || String(error),
+        stack: error?.stack || null,
+      });
     }
   });
 
@@ -264,9 +262,7 @@ export async function startLocalServer(port: number = 0): Promise<string> {
     }
 
     server.once("error", reject);
-    server.listen(port, "0.0.0.0", () => {
-      resolve();
-    });
+    server.listen(port, "0.0.0.0", () => resolve());
   });
 
   const addressInfo = server.address();
@@ -275,9 +271,8 @@ export async function startLocalServer(port: number = 0): Promise<string> {
     throw new Error("Failed to resolve server address");
   }
 
-  currentPort = addressInfo.port;
   const localIp = getLocalIpAddress();
-  localServerUrl = `http://${localIp}:${currentPort}`;
+  localServerUrl = `http://${localIp}:${addressInfo.port}`;
 
   console.log(`Local server running on ${localServerUrl}`);
   return localServerUrl;
@@ -304,6 +299,5 @@ export async function stopLocalServer(): Promise<void> {
   }
 
   app = null;
-  currentPort = null;
   localServerUrl = null;
 }

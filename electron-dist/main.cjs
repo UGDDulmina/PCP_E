@@ -8,7 +8,8 @@ const path_1 = __importDefault(require("path"));
 const localServer_1 = require("./localServer");
 let win = null;
 const createWindow = async () => {
-    await (0, localServer_1.startLocalServer)();
+    const writableDir = electron_1.app.getPath("userData");
+    await (0, localServer_1.startLocalServer)(writableDir);
     win = new electron_1.BrowserWindow({
         width: 1100,
         height: 700,
@@ -31,13 +32,13 @@ electron_1.app.whenReady().then(async () => {
         const existing = (0, localServer_1.getLocalServerUrl)();
         if (existing)
             return existing;
-        return (0, localServer_1.startLocalServer)();
+        const writableDir = electron_1.app.getPath("userData");
+        return (0, localServer_1.startLocalServer)(writableDir);
     });
     await createWindow();
 });
 electron_1.app.on("window-all-closed", async () => {
     await (0, localServer_1.stopLocalServer)();
-    if (process.platform !== "darwin") {
+    if (process.platform !== "darwin")
         electron_1.app.quit();
-    }
 });

@@ -18,7 +18,6 @@ const nanoid_1 = require("nanoid");
 let app = null;
 let server = null;
 let io = null;
-let currentPort = null;
 let localServerUrl = null;
 function getLocalIpAddress() {
     const interfaces = os_1.default.networkInterfaces();
@@ -51,7 +50,7 @@ const getFileKind = (mimeType = "", originalName = "") => {
 function getLocalServerUrl() {
     return localServerUrl;
 }
-async function startLocalServer(port = 0) {
+async function startLocalServer(writableBaseDir, port = 0) {
     if (server && localServerUrl) {
         return localServerUrl;
     }
@@ -59,10 +58,9 @@ async function startLocalServer(port = 0) {
     app.use((0, cors_1.default)());
     app.use(express_1.default.json({ limit: "10mb" }));
     app.set("trust proxy", 1);
-    const uploadDir = path_1.default.join(__dirname, "uploads");
-    if (!fs_1.default.existsSync(uploadDir)) {
-        fs_1.default.mkdirSync(uploadDir, { recursive: true });
-    }
+    const uploadDir = path_1.default.join(writableBaseDir, "uploads");
+    fs_1.default.mkdirSync(uploadDir, { recursive: true });
+    console.log("OFFLINE UPLOAD DIR:", uploadDir);
     const storage = multer_1.default.diskStorage({
         destination: (_req, _file, cb) => {
             cb(null, uploadDir);
@@ -90,6 +88,8 @@ async function startLocalServer(port = 0) {
     app.use("/uploads", express_1.default.static(uploadDir));
     app.post("/upload", upload.single("file"), (req, res) => {
         try {
+            console.log("UPLOAD BODY:", req.body);
+            console.log("UPLOAD FILE:", req.file);
             const file = req.file;
             const { roomId, from } = req.body;
             if (!file) {
@@ -116,7 +116,11 @@ async function startLocalServer(port = 0) {
         }
         catch (error) {
             console.error("Upload error:", error);
-            return res.status(500).json({ error: "Upload failed" });
+            return res.status(500).json({
+                error: "Upload failed",
+                message: error?.message || String(error),
+                stack: error?.stack || null,
+            });
         }
     });
     server = http_1.default.createServer(app);
@@ -156,17 +160,14 @@ async function startLocalServer(port = 0) {
             return;
         }
         server.once("error", reject);
-        server.listen(port, "0.0.0.0", () => {
-            resolve();
-        });
+        server.listen(port, "0.0.0.0", () => resolve());
     });
     const addressInfo = server.address();
     if (!addressInfo || typeof addressInfo === "string") {
         throw new Error("Failed to resolve server address");
     }
-    currentPort = addressInfo.port;
     const localIp = getLocalIpAddress();
-    localServerUrl = `http://${localIp}:${currentPort}`;
+    localServerUrl = `http://${localIp}:${addressInfo.port}`;
     console.log(`Local server running on ${localServerUrl}`);
     return localServerUrl;
 }
@@ -188,6 +189,5 @@ async function stopLocalServer() {
         server = null;
     }
     app = null;
-    currentPort = null;
     localServerUrl = null;
 }
