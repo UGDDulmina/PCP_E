@@ -129,26 +129,34 @@ export async function startLocalServer(port: number = 0): Promise<string> {
     fs.mkdirSync(uploadDir, { recursive: true });
   }
 
-  const storage: StorageEngine = multer.diskStorage({
-    destination: (
-      _req: Request,
-      _file: Express.Multer.File,
-      cb: (error: Error | null, destination: string) => void
-    ) => {
-      cb(null, uploadDir);
-    },
-    filename: (
-      _req: Request,
-      file: Express.Multer.File,
-      cb: (error: Error | null, filename: string) => void
-    ) => {
-      const safeName = file.originalname.replace(/\s+/g, "_");
-      cb(
-        null,
-        `${Date.now()}-${Math.random().toString(16).slice(2)}-${safeName}`
-      );
-    },
-  });
+  // const storage: StorageEngine = multer.diskStorage({
+  //   destination: (
+  //     _req: Request,
+  //     _file: Express.Multer.File,
+  //     cb: (error: Error | null, destination: string) => void
+  //   ) => {
+  //     cb(null, uploadDir);
+  //   },
+  //   filename: (
+  //     _req: Request,
+  //     file: Express.Multer.File,
+  //     cb: (error: Error | null, filename: string) => void
+  //   ) => {
+  //     const safeName = file.originalname.replace(/\s+/g, "_");
+  //     cb(
+  //       null,
+  //       `${Date.now()}-${Math.random().toString(16).slice(2)}-${safeName}`
+  //     );
+  //   },
+  // });
+       const storage = multer.diskStorage({
+       destination: (_req: any, _file: any, cb: any) => {
+               cb(null, uploadDir);
+                  },
+       filename: (_req: any, file: any, cb: any) => {
+               cb(null, Date.now() + "-" + file.originalname);
+                  },
+       });
 
   const upload = multer({
     storage,
